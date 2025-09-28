@@ -12,10 +12,18 @@
 		"cf-typegen": "wrangler types --env-interface CloudflareEnv ./cloudflare-env.d.ts"
 	},
 	"dependencies": {
+		"@ai-sdk/google": "^1.2.22",
+		"@ai-sdk/openai": "^1.3.24",
+		"@mastra/core": "^0.18.0",
+		"@mastra/libsql": "^0.14.3",
+		"@mastra/loggers": "^0.10.13",
+		"@mastra/memory": "^0.15.3",
 		"@opennextjs/cloudflare": "^1.3.0",
+		"jose": "^6.1.0",
 		"next": "15.4.6",
 		"react": "19.1.0",
-		"react-dom": "19.1.0"
+		"react-dom": "19.1.0",
+		"zod": "^3.25.76"
 	},
 	"devDependencies": {
 		"@eslint/eslintrc": "^3",
