@@ -35,7 +35,9 @@ function isPromise<T>(v: unknown): v is Promise<T> {
 
 // --- PATCH /api/milestones/[id] ---
 
-export async function PATCH(req: NextRequest, context: { params: { id: string } } | { params: Promise<{ id: string }> }) {
+// Note: Next.js Route Handler second argument should conform to RouteContext.
+// We keep runtime flexibility (params maybe a Promise) but type it as the standard shape.
+export async function PATCH(req: NextRequest, context: { params: { id: string } }) {
   const { env } = getCloudflareContext();
   const { DB } = (env as unknown) as Env;
 
@@ -223,7 +225,7 @@ export async function PATCH(req: NextRequest, context: { params: { id: string } 
 
 // --- DELETE /api/milestones/[id] ---
 
-export async function DELETE(req: NextRequest, context: { params: { id: string } } | { params: Promise<{ id: string }> }) {
+export async function DELETE(req: NextRequest, context: { params: { id: string } }) {
   const { env } = getCloudflareContext();
   const { DB } = (env as unknown) as Env;
 
