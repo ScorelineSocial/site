@@ -222,34 +222,3 @@ export async function PATCH(req: NextRequest, context: { params: { id: string } 
     return NextResponse.json({ error: "Failed to update milestone" }, { status: 500 });
   }
 }
-
-// --- DELETE /api/milestones/[id] ---
-
-export async function DELETE(req: NextRequest, context: { params: { id: string } }) {
-  const { env } = getCloudflareContext();
-  const { DB } = (env as unknown) as Env;
-
-  try {
-    const auth = await verifyAccessFromRequest(req);
-    if (auth instanceof Response) return auth;
-    const { appleSub } = auth;
-
-    const paramsMaybe = (context as { params: unknown }).params;
-    const paramsObj = isPromise<{ id: string }>(paramsMaybe) ? await paramsMaybe : (paramsMaybe as { id: string });
-    const { id } = ParamSchema.parse(paramsObj);
-    const idNum = Number(id);
-
-    const res = await DB.prepare(`DELETE FROM milestones WHERE id = ? AND apple_sub = ?`)
-      .bind(idNum, appleSub)
-      .run();
-
-    if (res.success !== true || (res.meta.changes ?? 0) === 0) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("DELETE /api/milestones/[id] error:", err);
-    return NextResponse.json({ error: "Failed to delete milestone" }, { status: 500 });
-  }
-}
