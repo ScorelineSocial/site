@@ -28,19 +28,16 @@ const PatchBodySchema = z
   })
   .strict();
 
-// Next.js 15 may deliver `context.params` as a Promise. We normalize with a helper.
-async function resolveParams<T>(maybe: T | Promise<T>): Promise<T> {
-  return await maybe;
-}
+// (Removed helper for resolving params; Next.js 15 always provides Promise now.)
 
 // --- PATCH /api/milestones/[id] ---
 
 // Note: Next.js Route Handler second argument should conform to RouteContext.
 // We keep runtime flexibility (params maybe a Promise) but type it as the standard shape.
-// Accept either synchronous or async params (Next.js 15 dynamic route change)
+// Next.js 15 delivers params as a Promise
 export async function PATCH(
   req: NextRequest,
-  context: { params: { id: string } | Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> }
 ) {
   const { env } = getCloudflareContext();
   const { DB } = (env as unknown) as Env;
@@ -51,7 +48,7 @@ export async function PATCH(
     const { appleSub } = auth;
 
   // Unwrap params (sync or async) and validate
-  const rawParams = await resolveParams(context.params as { id: string } | Promise<{ id: string }>);
+  const rawParams = await context.params;
   const { id } = ParamSchema.parse(rawParams);
     const idNum = Number(id);
 
@@ -230,7 +227,7 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  context: { params: { id: string } | Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> }
 ) {
   const { env } = getCloudflareContext();
   const { DB } = (env as unknown) as Env;
@@ -240,7 +237,7 @@ export async function DELETE(
     if (auth instanceof Response) return auth;
     const { appleSub } = auth;
 
-  const rawParams = await resolveParams(context.params as { id: string } | Promise<{ id: string }>);
+  const rawParams = await context.params;
   const { id } = ParamSchema.parse(rawParams);
     const idNum = Number(id);
 
