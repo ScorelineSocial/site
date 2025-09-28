@@ -28,16 +28,20 @@ const PatchBodySchema = z
   })
   .strict();
 
-// Type guard to handle params that arrive as Promise or as plain object
-function isPromise<T>(v: unknown): v is Promise<T> {
-  return typeof v === "object" && v !== null && "then" in (v as Record<string, unknown>);
+// Next.js 15 may deliver `context.params` as a Promise. We normalize with a helper.
+async function resolveParams<T>(maybe: T | Promise<T>): Promise<T> {
+  return await maybe;
 }
 
 // --- PATCH /api/milestones/[id] ---
 
 // Note: Next.js Route Handler second argument should conform to RouteContext.
 // We keep runtime flexibility (params maybe a Promise) but type it as the standard shape.
-export async function PATCH(req: NextRequest, context: { params: { id: string } }) {
+// Accept either synchronous or async params (Next.js 15 dynamic route change)
+export async function PATCH(
+  req: NextRequest,
+  context: { params: { id: string } | Promise<{ id: string }> }
+) {
   const { env } = getCloudflareContext();
   const { DB } = (env as unknown) as Env;
 
@@ -46,10 +50,9 @@ export async function PATCH(req: NextRequest, context: { params: { id: string } 
     if (auth instanceof Response) return auth;
     const { appleSub } = auth;
 
-    // unwrap params (works whether it's a Promise or not)
-    const paramsMaybe = (context as { params: unknown }).params;
-    const paramsObj = isPromise<{ id: string }>(paramsMaybe) ? await paramsMaybe : (paramsMaybe as { id: string });
-    const { id } = ParamSchema.parse(paramsObj);
+  // Unwrap params (sync or async) and validate
+  const rawParams = await resolveParams(context.params as { id: string } | Promise<{ id: string }>);
+  const { id } = ParamSchema.parse(rawParams);
     const idNum = Number(id);
 
     // parse body
@@ -220,5 +223,38 @@ export async function PATCH(req: NextRequest, context: { params: { id: string } 
   } catch (err) {
     console.error("PATCH /api/milestones/[id] error:", err);
     return NextResponse.json({ error: "Failed to update milestone" }, { status: 500 });
+  }
+}
+
+// --- DELETE /api/milestones/[id] ---
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: { id: string } | Promise<{ id: string }> }
+) {
+  const { env } = getCloudflareContext();
+  const { DB } = (env as unknown) as Env;
+
+  try {
+    const auth = await verifyAccessFromRequest(req);
+    if (auth instanceof Response) return auth;
+    const { appleSub } = auth;
+
+  const rawParams = await resolveParams(context.params as { id: string } | Promise<{ id: string }>);
+  const { id } = ParamSchema.parse(rawParams);
+    const idNum = Number(id);
+
+    const res = await DB.prepare(`DELETE FROM milestones WHERE id = ? AND apple_sub = ?`)
+      .bind(idNum, appleSub)
+      .run();
+
+    if (res.success !== true || (res.meta.changes ?? 0) === 0) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("DELETE /api/milestones/[id] error:", err);
+    return NextResponse.json({ error: "Failed to delete milestone" }, { status: 500 });
   }
 }
