@@ -4,7 +4,7 @@
  */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "scoreline",
+  "name": "grindstone",
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-03-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -40,7 +40,8 @@
    */
   "vars": {
     "APPLE_BUNDLE_ID": "social.scoreline.scoreline",
-    "TOKEN_ISSUER": "https://scoreline.social"
+    "TOKEN_ISSUER": "https://scoreline.social",
+    "NEXT_TELEMETRY_DISABLED": "1"
   }
   /**
    * Note: Use secrets to store sensitive data.
